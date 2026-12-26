@@ -1,6 +1,17 @@
-const mongoose = require('mongoose');
 const Order = require('../models/Order');
 const Product = require('../models/product.model');
+
+const parseProductId = (value) => {
+  const id = Number(value);
+  if (!/^\d+$/.test(String(value ?? '')) || !Number.isInteger(id) || id < 1) return null;
+  return id;
+};
+
+const cleanVariant = (value, maxLength) => {
+  if (typeof value !== 'string') return null;
+  const cleaned = value.trim().slice(0, maxLength);
+  return cleaned || null;
+};
 
 exports.createOrder = async (req, res, next) => {
   try {
@@ -13,26 +24,40 @@ exports.createOrder = async (req, res, next) => {
       return res.status(400).json({ message: 'Complete the delivery details and add at least one item.' });
     }
 
-    const quantities = new Map();
+    const requestedItems = [];
     for (const item of items) {
-      if (!mongoose.isValidObjectId(item.productId) || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 20) {
+      const productId = parseProductId(item.productId);
+      if (!productId || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 20) {
         return res.status(400).json({ message: 'One or more order items are invalid.' });
       }
-      quantities.set(item.productId, (quantities.get(item.productId) || 0) + item.quantity);
+      requestedItems.push({
+        productId,
+        quantity: item.quantity,
+        size: cleanVariant(item.size, 20),
+        color: cleanVariant(item.color, 40),
+      });
     }
 
-    const products = await Product.find({ _id: { $in: [...quantities.keys()] } });
-    if (products.length !== quantities.size) {
+    const productIds = [...new Set(requestedItems.map(item => item.productId))];
+    const products = await Product.findByIds(productIds);
+    if (products.length !== productIds.length) {
       return res.status(400).json({ message: 'A product in this order is no longer available.' });
     }
 
-    const orderItems = products.map(product => ({
-      product: product._id,
-      title: product.title,
-      image: product.image || '',
-      price: product.price,
-      quantity: quantities.get(String(product._id)),
-    }));
+    const productMap = new Map(products.map(product => [Number(product.id), product]));
+    const orderItems = requestedItems.map(item => {
+      const product = productMap.get(item.productId);
+      return {
+        productId: item.productId,
+        title: product.title,
+        image: product.image || '',
+        price: product.price,
+        quantity: item.quantity,
+        size: item.size,
+        color: item.color,
+      };
+    });
+
     const subtotal = orderItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
     const shipping = subtotal >= 100 ? 0 : 7.99;
 
@@ -43,7 +68,6 @@ exports.createOrder = async (req, res, next) => {
       subtotal,
       shipping,
       total: subtotal + shipping,
-      paymentMethod: 'cash_on_delivery',
     });
 
     return res.status(201).json({

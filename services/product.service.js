@@ -1,8 +1,7 @@
-
 const Product = require('../models/product.model');
 
 exports.getAllProducts = async () => {
-  return await Product.find();
+  return await Product.findAll();
 };
 
 exports.getProductById = async (id) => {
@@ -14,9 +13,9 @@ exports.createProduct = async (data) => {
 };
 
 exports.updateProduct = async (id, data) => {
-  return await Product.findByIdAndUpdate(id, data, { new: true });
+  return await Product.update(id, data);
 };
 
 exports.deleteProduct = async (id) => {
-  return await Product.findByIdAndDelete(id);
+  return await Product.remove(id);
 };

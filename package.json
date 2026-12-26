@@ -1,7 +1,7 @@
 {
-  "name": "node-mvc-mongodb-backend",
+  "name": "clothes-shop-backend",
   "version": "1.0.0",
-  "description": "Express MVC API with MongoDB",
+  "description": "Express MVC API with PostgreSQL",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -17,8 +17,8 @@
     "express-rate-limit": "^8.2.1",
     "express-validator": "^7.3.1",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^8.23.0",
-    "nodemailer": "^8.0.1"
+    "nodemailer": "^8.0.1",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"

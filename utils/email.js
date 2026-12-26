@@ -1,23 +1,49 @@
 const nodemailer = require('nodemailer');
 
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
-  port: process.env.SMTP_PORT || 587,
-  secure: false,
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
-  },
-});
+const isEmailConfigured = () => {
+  const host = process.env.SMTP_HOST?.trim();
+  const user = process.env.SMTP_USER?.trim();
+  const pass = process.env.SMTP_PASS?.trim();
 
-const sendEmail = async ({ to, subject, html }) => {
+  if (!host || !user || !pass) return false;
+  if (/your[_-]|example|changeme|placeholder/i.test(user) || /your[_-]|changeme|placeholder/i.test(pass)) return false;
+  return true;
+};
+
+let transporter = null;
+const getTransporter = () => {
+  if (!transporter) {
+    transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: process.env.SMTP_PORT || 587,
+      secure: false,
+      auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS,
+      },
+    });
+  }
+  return transporter;
+};
+
+const sendEmail = async ({ to, subject, html, devLink }) => {
+  if (!isEmailConfigured()) {
+    console.log('\n[email:dev] SMTP is not configured - email was NOT sent.');
+    console.log(`[email:dev] To: ${to}`);
+    console.log(`[email:dev] Subject: ${subject}`);
+    if (devLink) console.log(`[email:dev] Link: ${devLink}`);
+    console.log('');
+    return { delivered: false, preview: true, link: devLink };
+  }
+
   const mailOptions = {
     from: `"${process.env.APP_NAME || 'App'}" <${process.env.SMTP_USER}>`,
     to,
     subject,
     html,
   };
-  return transporter.sendMail(mailOptions);
+  await getTransporter().sendMail(mailOptions);
+  return { delivered: true, preview: false };
 };
 
 const sendVerificationEmail = async (email, token) => {
@@ -25,6 +51,7 @@ const sendVerificationEmail = async (email, token) => {
   return sendEmail({
     to: email,
     subject: 'Verify Your Email',
+    devLink: url,
     html: `
       <h2>Email Verification</h2>
       <p>Click the link below to verify your email. This link expires in 24 hours.</p>
@@ -39,6 +66,7 @@ const sendPasswordResetEmail = async (email, token) => {
   return sendEmail({
     to: email,
     subject: 'Reset Your Password',
+    devLink: url,
     html: `
       <h2>Password Reset</h2>
       <p>Click the link below to reset your password. This link expires in 1 hour.</p>
@@ -48,4 +76,4 @@ const sendPasswordResetEmail = async (email, token) => {
   });
 };
 
-module.exports = { sendEmail, sendVerificationEmail, sendPasswordResetEmail };
+module.exports = { isEmailConfigured, sendEmail, sendVerificationEmail, sendPasswordResetEmail };
