@@ -65,6 +65,22 @@ const createSchema = async () => {
     ALTER TABLE products ADD COLUMN IF NOT EXISTS popularity INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE products ADD COLUMN IF NOT EXISTS material TEXT;
     ALTER TABLE products ADD COLUMN IF NOT EXISTS care TEXT;
+    ALTER TABLE products ADD COLUMN IF NOT EXISTS slug VARCHAR(180);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_products_slug ON products(slug);
+
+    CREATE TABLE IF NOT EXISTS product_images (
+      id SERIAL PRIMARY KEY,
+      product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+      image_url TEXT NOT NULL,
+      is_primary BOOLEAN NOT NULL DEFAULT FALSE,
+      display_order INTEGER NOT NULL DEFAULT 0 CHECK (display_order >= 0),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_product_images_product_order
+      ON product_images(product_id, display_order);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_product_images_one_primary
+      ON product_images(product_id) WHERE is_primary = TRUE;
 
     CREATE TABLE IF NOT EXISTS orders (
       id SERIAL PRIMARY KEY,
