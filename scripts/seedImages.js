@@ -3,10 +3,14 @@ const fs = require('fs');
 const path = require('path');
 const { put, list } = require('@vercel/blob');
 const { pool, connectDB } = require('../config/db');
+const { syncHomepageMedia } = require('./syncHomepageMedia');
 
 // Folder with the organized product image sets.
 const IMAGES_ROOT =
   process.env.LOCAL_PRODUCT_IMAGES_DIR || path.resolve('D:\\pic\\clothes_shop images');
+
+// Homepage-only folders that are synced separately (not product folders).
+const HOMEPAGE_MEDIA_FOLDERS = new Set(['category-homepage-pic', 'banner']);
 
 // Optional metadata overrides for known products. Other folders get sensible defaults.
 const PRODUCT_DETAILS = {
@@ -274,7 +278,7 @@ async function seedImages() {
 
   const folderNames = fs
     .readdirSync(IMAGES_ROOT, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
+    .filter((entry) => entry.isDirectory() && !HOMEPAGE_MEDIA_FOLDERS.has(entry.name))
     .map((entry) => entry.name)
     .sort((a, b) => a.localeCompare(b));
 
@@ -377,6 +381,26 @@ async function seedImages() {
     `${totalUploaded} uploaded, ${totalSkipped} already existed in Vercel Blob.`,
   );
   console.table(summary);
+
+  // 3. Sync homepage category tiles (Men, Women) and the 3 hero banners.
+  console.log('\nSyncing homepage categories and banners...');
+  const homepageSummary = await syncHomepageMedia({ connectDb: false });
+  console.table([
+    ...homepageSummary.categories.map((c) => ({
+      type: 'category',
+      id: c.id,
+      slug: c.slug,
+      title: c.name,
+      order: c.displayOrder,
+    })),
+    ...homepageSummary.banners.map((b) => ({
+      type: 'banner',
+      id: b.id,
+      slug: b.slug,
+      title: b.title,
+      order: b.displayOrder,
+    })),
+  ]);
 }
 
 seedImages()

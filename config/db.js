@@ -82,6 +82,32 @@ const createSchema = async () => {
     CREATE UNIQUE INDEX IF NOT EXISTS idx_product_images_one_primary
       ON product_images(product_id) WHERE is_primary = TRUE;
 
+    CREATE TABLE IF NOT EXISTS categories (
+      id SERIAL PRIMARY KEY,
+      name VARCHAR(100) NOT NULL,
+      slug VARCHAR(120) NOT NULL UNIQUE,
+      image_url TEXT NOT NULL,
+      display_order INTEGER NOT NULL DEFAULT 0 CHECK (display_order >= 0),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_categories_display_order
+      ON categories(display_order, id);
+
+    CREATE TABLE IF NOT EXISTS homepage_banners (
+      id SERIAL PRIMARY KEY,
+      title VARCHAR(160) NOT NULL,
+      slug VARCHAR(160) NOT NULL UNIQUE,
+      image_url TEXT NOT NULL,
+      display_order INTEGER NOT NULL DEFAULT 0 CHECK (display_order >= 0),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_homepage_banners_display_order
+      ON homepage_banners(display_order, id);
+
     CREATE TABLE IF NOT EXISTS orders (
       id SERIAL PRIMARY KEY,
       customer_name VARCHAR(100) NOT NULL,

@@ -3,6 +3,8 @@ const express = require('express');
 const cors = require('cors');
 const { connectDB } = require('./config/db');
 const productRoutes = require('./routes/product.routes');
+const categoryRoutes = require('./routes/category.routes');
+const bannerRoutes = require('./routes/banner.routes');
 const orderRoutes = require('./routes/order.routes');
 const authRoutes = require('./routes/authRoutes');
 const cookieParser = require('cookie-parser');
@@ -45,6 +47,8 @@ app.use(cookieParser());
 app.use('/api', limiter);
 
 app.use('/api/products', productRoutes);
+app.use('/api/categories', categoryRoutes);
+app.use('/api/banners', bannerRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/auth', authLimiter, authRoutes);
 

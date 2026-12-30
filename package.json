@@ -9,6 +9,7 @@
     "seed:demo": "node seed-demo-products.js",
     "seed:images": "node seed-product-images.js",
     "seed:local": "node scripts/seedImages.js",
+    "sync:homepage": "node scripts/syncHomepageMedia.js",
     "seed:gemini": "node seed-gemini-images.js",
     "seed:gemini-details": "node seed-gemini-detail-images.js"
   },
